@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hệ Thống Giám Sát & Điều Khiển Vi Khí Hậu Thông Minh (THI, NH3 & VPD)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --blue: #2563eb;
+      --blue-bg: #eff6ff;
+      --green: #059669;
+      --green-bg: #ecfdf5;
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+      --amber: #d97706;
+      --purple: #6d28d9;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 16px; line-height: 1.5; }
+    .container { max-width: 1240px; margin: 0 auto; }
+
+    header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #047857 100%);
+      color: #fff;
+      padding: 18px 24px;
+      border-radius: 16px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.1);
+    }
+    header h1 { font-size: 1.3rem; font-weight: 800; }
+    header p { font-size: 0.86rem; opacity: 0.92; }
+    .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .conn-badge {
+      background: rgba(255, 255, 255, 0.18);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.83rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #facc15; display: inline-block; }
+    .dot.online { background: #4ade80; box-shadow: 0 0 8px #4ade80; animation: blinkDot 1.5s infinite; }
+    @keyframes blinkDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    .btn-role {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      background: rgba(255, 255, 255, 0.22);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .btn-role:hover { background: rgba(255, 255, 255, 0.35); }
+    .btn-role.is-admin { background: #facc15; color: #0f172a; border-color: #facc15; }
+
+    .firebase-bar {
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 12px 18px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .firebase-bar label { font-size: 0.9rem; font-weight: 800; color: #1e3a8a; white-space: nowrap; }
+    .firebase-bar input {
+      flex: 1;
+      min-width: 240px;
+      padding: 9px 12px;
+      border: 1px solid #94a3b8;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    .alert-hero {
+      border-radius: 16px;
+      padding: 18px 22px;
+      margin-bottom: 16px;
+      border: 2px solid transparent;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      transition: all 0.25s ease;
+    }
+    .alert-hero.safe { background: var(--green-bg); border-color: #34d399; color: #065f46; }
+    .alert-hero.danger {
+      background: #fee2e2;
+      border-color: #ef4444;
+      color: #991b1b;
+      animation: pulseAlert 1.8s infinite;
+    }
+    @keyframes pulseAlert {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.35); }
+      50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0.05); }
+    }
+    .alert-title { font-size: 1.12rem; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    .alert-detail { font-size: 0.92rem; margin-top: 4px; font-weight: 600; }
+
+    .user-selector-card {
+      background: #ffffff;
+      border: 2px solid #bfdbfe;
+      border-radius: 16px;
+      padding: 16px 20px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.06);
+    }
+    .user-selector-left { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; flex: 1; }
+    .user-selector-left label { font-size: 0.92rem; font-weight: 800; color: #1e3a8a; white-space: nowrap; }
+    .user-selector-left select {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 2px solid var(--blue);
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #0f172a;
+      background: #eff6ff;
+      cursor: pointer;
+      min-width: 280px;
+    }
+    .zone-pill {
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 0.88rem;
+    }
+    .zone-chuong { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
+    .zone-nhakinh { background: #d1fae5; color: #065f46; border: 1px solid #6ee7b7; }
+
+    .admin-panel {
+      background: #fffbeb;
+      border: 2px solid #f59e0b;
+      border-radius: 16px;
+      padding: 18px 22px;
+      margin-bottom: 18px;
+      display: none;
+    }
+    .admin-panel.visible { display: block; }
+    .admin-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #fde68a;
+      margin-bottom: 14px;
+    }
+    .admin-form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+    .admin-pass-bar {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px dashed #f59e0b;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .admin-pass-bar label {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: #92400e;
+      white-space: nowrap;
+    }
+    .admin-pass-bar input {
+      padding: 8px 12px;
+      border: 1px solid #d97706;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      background: #fff;
+      min-width: 210px;
+    }
+    .field-group label { display: block; font-size: 0.8rem; font-weight: 700; color: #78350f; margin-bottom: 4px; }
+    .field-group input, .field-group select {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid #d97706;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      background: #fff;
+      font-weight: 600;
+    }
+
+    .btn-primary {
+      background: var(--blue); color: #fff; border: none; padding: 9px 16px;
+      border-radius: 8px; font-weight: 700; font-size: 0.88rem; cursor: pointer;
+    }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-green {
+      background: var(--green); color: #fff; border: none; padding: 10px 18px;
+      border-radius: 8px; font-weight: 700; font-size: 0.9rem; cursor: pointer;
+    }
+    .btn-green:hover { background: #047857; }
+    .btn-amber {
+      background: var(--amber); color: #fff; border: none; padding: 8px 16px;
+      border-radius: 8px; font-weight: 700; font-size: 0.86rem; cursor: pointer;
+    }
+    .btn-amber:hover { background: #b45309; }
+
+    .grid-metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+    }
+    .card-label { font-size: 0.82rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    .card-value { font-size: 2.05rem; font-weight: 800; margin: 6px 0 4px; }
+    .card-sub { font-size: 0.84rem; color: #475569; font-weight: 500; }
+    .card.highlight-thi { border-top: 5px solid var(--blue); background: linear-gradient(to bottom, #eff6ff 0%, #ffffff 35%); }
+    .card.highlight-nh3 { border-top: 5px solid var(--amber); background: linear-gradient(to bottom, #fffbeb 0%, #ffffff 35%); }
+    .card.highlight-vpd { border-top: 5px solid var(--green); background: linear-gradient(to bottom, #ecfdf5 0%, #ffffff 35%); }
+
+    .ai-hero-card {
+      background: linear-gradient(135deg, #4c1d95 0%, #1e3a8a 100%);
+      color: #ffffff;
+      border-radius: 18px;
+      padding: 20px 24px;
+      margin-bottom: 18px;
+      box-shadow: 0 8px 20px rgba(76, 29, 149, 0.22);
+      border: 2px solid #8b5cf6;
+    }
+    .ai-hero-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    .ai-hero-header h3 { font-size: 1.12rem; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    .ai-badge {
+      background: #facc15;
+      color: #0f172a;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+    .ai-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    .ai-box {
+      background: rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .ai-box-title { font-size: 0.85rem; font-weight: 800; color: #fde047; text-transform: uppercase; margin-bottom: 6px; letter-spacing: 0.03em; }
+    .ai-box-content { font-size: 0.96rem; font-weight: 500; line-height: 1.55; color: #ffffff; }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 920px) { .grid-main { grid-template-columns: 1fr; } }
+
+    .chart-wrapper { position: relative; height: 310px; width: 100%; margin-top: 10px; }
+
+    .device-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: #f8fafc;
+      border: 2px solid var(--border);
+      margin-bottom: 12px;
+      transition: all 0.25s ease;
+    }
+    .device-card:last-child { margin-bottom: 0; }
+    .device-card.is-running {
+      background: #f0fdf4;
+      border-color: #22c55e;
+      box-shadow: 0 4px 12px rgba(34, 197, 94, 0.15);
+    }
+    .device-card.is-mist-running {
+      background: #eff6ff;
+      border-color: #3b82f6;
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
+    }
+    .device-left { display: flex; align-items: center; gap: 12px; }
+    .device-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.45rem;
+      transition: 0.25s;
+    }
+    .device-card.is-running .device-icon { background: #dcfce7; }
+    .device-card.is-mist-running .device-icon { background: #dbeafe; }
+
+    .spin-fan { display: inline-block; animation: spinAnim 0.8s linear infinite; }
+    @keyframes spinAnim { 100% { transform: rotate(360deg); } }
+
+    .pulse-mist { display: inline-block; animation: mistAnim 1.1s ease-in-out infinite; }
+    @keyframes mistAnim { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.22); } }
+
+    .status-pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pill-on-fan { background: #16a34a; color: #fff; }
+    .pill-on-mist { background: #2563eb; color: #fff; }
+    .pill-off { background: #e2e8f0; color: #64748b; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Hệ Thống Giám Sát & Điều Khiển Vi Khí Hậu Thông Minh</h1>
+        <p>Giám sát THI & Khí độc NH3 (Chuồng nuôi) • Chỉ số VPD (Nhà kính)</p>
+      </div>
+      <div class="header-actions">
+        <div class="conn-badge">
+          <span class="dot" id="conn-dot"></span>
+          <span id="conn-text">Đang kết nối...</span>
+        </div>
+        <button class="btn-role" id="btn-toggle-role" onclick="toggleRoleMode()">🔒 Chế độ Máy Chủ (Thêm ngưỡng chuẩn)</button>
+      </div>
+    </header>
+
+    <section class="firebase-bar">
+      <label for="firebase-url-input">🔗 Link Máy Chủ Firebase:</label>
+      <input type="text" id="firebase-url-input" placeholder="https://ten-du-an-default-rtdb.firebaseio.com" value="https://khkt-12266-default-rtdb.firebaseio.com" />
+      <button class="btn-primary" onclick="saveFirebaseUrl()">Kết Nối Firebase</button>
+    </section>
+
+    <section class="alert-hero safe" id="alert-hero">
+      <div>
+        <div class="alert-title" id="alert-title">✅ MÔI TRƯỜNG ĐANG Ở TRẠNG THÁI AN TOÀN</div>
+        <div class="alert-detail" id="alert-detail">Thông số vi khí hậu và khí NH3 nằm trọn trong ngưỡng chuẩn của đối tượng đang chọn.</div>
+      </div>
+      <div style="text-align: right; font-size: 0.84rem; font-weight: 700;">
+        <div id="threshold-badge">Ngưỡng chuẩn: THI &lt; 78.0 | NH3 &lt; 15.0 ppm</div>
+        <div id="last-update" style="opacity: 0.85;">Cập nhật: --:--:--</div>
+      </div>
+    </section>
+
+    <section class="user-selector-card">
+      <div class="user-selector-left">
+        <label for="user-subject-select">👤 Người dùng chọn đối tượng giám sát:</label>
+        <select id="user-subject-select" onchange="onUserSelectSubject()"></select>
+      </div>
+      <div id="zone-indicator-pill" class="zone-pill zone-chuong">
+        🐷 Khu vực: CHUỒNG NUÔI (Chỉ số THI & Khí NH3)
+      </div>
+    </section>
+
+    <section class="admin-panel" id="admin-panel">
+      <div class="admin-header">
+        <div>
+          <h3 style="color: #92400e; font-size: 1.02rem;">🛠️ MÁY CHỦ: THÊM NGƯỠNG CHUẨN & BẢO MẬT</h3>
+          <p style="font-size: 0.82rem; color: #78350f;">Thêm đối tượng mới vào danh sách lựa chọn của Người Dùng hoặc đổi mật khẩu truy cập Máy Chủ.</p>
+        </div>
+        <button class="btn-primary" style="background: #0f172a;" onclick="closeAdminPanel()">Đóng bảng Máy Chủ</button>
+      </div>
+
+      <div class="admin-form-grid">
+        <div class="field-group">
+          <label>Phân khu áp dụng</label>
+          <select id="admin-zone-type" onchange="toggleAdminThresholdInputs()">
+            <option value="CHUONG_NUOI">🐷 Chuồng nuôi (THI & NH3)</option>
+            <option value="NHA_KINH">🌱 Nhà kính (Chỉ số VPD)</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>Tên đối tượng giám sát mới</label>
+          <input type="text" id="admin-subject-name" placeholder="VD: Lợn nái đẻ, Dâu tây..." />
+        </div>
+
+        <div class="field-group" id="admin-thi-min-box">
+          <label>THI bật 1 quạt</label>
+          <input type="number" step="0.1" id="admin-thi-min" value="78.0" />
+        </div>
+        <div class="field-group" id="admin-thi-max-box">
+          <label>THI bật 2 quạt</label>
+          <input type="number" step="0.1" id="admin-thi-max" value="80.0" />
+        </div>
+        <div class="field-group" id="admin-nh3-max-box">
+          <label>Ngưỡng khí NH3 cảnh báo (ppm)</label>
+          <input type="number" step="0.5" id="admin-nh3-max" value="15.0" />
+        </div>
+
+        <div class="field-group" id="admin-vpd-min-box" style="display: none;">
+          <label>VPD tối thiểu (Bật 1 quạt - kPa)</label>
+          <input type="number" step="0.1" id="admin-vpd-min" value="0.8" />
+        </div>
+        <div class="field-group" id="admin-vpd-opt-box" style="display: none;">
+          <label>VPD tối ưu trên (Tắt quạt - kPa)</label>
+          <input type="number" step="0.1" id="admin-vpd-opt" value="1.2" />
+        </div>
+        <div class="field-group" id="admin-vpd-max-box" style="display: none;">
+          <label>VPD tối đa (Bật phun sương - kPa)</label>
+          <input type="number" step="0.1" id="admin-vpd-max" value="1.6" />
+        </div>
+
+        <div class="field-group">
+          <button class="btn-green" style="width: 100%;" onclick="addCustomSubjectThreshold()">➕ Lưu Ngưỡng Chuẩn</button>
+        </div>
+      </div>
+
+      <div class="admin-pass-bar">
+        <label for="new-admin-pass">🔑 Đổi mật khẩu Máy Chủ (Mặc định: 1234):</label>
+        <input type="password" id="new-admin-pass" placeholder="Nhập mật khẩu mới (tối thiểu 3 ký tự)..." />
+        <button class="btn-amber" onclick="changeAdminPassword()">Cập Nhật Mật Khẩu</button>
+      </div>
+
+      <div id="admin-save-msg" style="font-size: 0.84rem; color: var(--green); font-weight: 700; margin-top: 8px;"></div>
+    </section>
+
+    <section class="grid-metrics">
+      <div class="card">
+        <div class="card-label">🌡️ Nhiệt độ không khí</div>
+        <div class="card-value" id="val-temp">-- °C</div>
+        <div class="card-sub">Cảm biến DHT22 (Lọc 3 chu kỳ)</div>
+      </div>
+      <div class="card">
+        <div class="card-label">💧 Độ ẩm tương đối</div>
+        <div class="card-value" id="val-rh">-- %</div>
+        <div class="card-sub">Độ ẩm buồng vi khí hậu</div>
+      </div>
+      <div class="card highlight-thi" id="card-thi">
+        <div class="card-label">🐷 Chỉ số THI (Chuồng nuôi)</div>
+        <div class="card-value" id="val-thi" style="color: var(--blue);">--</div>
+        <div class="card-sub" id="sub-thi">d(THI)/dt: -- | 1 quạt ≥ 78 • 2 quạt > 80</div>
+      </div>
+      <div class="card highlight-nh3" id="card-nh3">
+        <div class="card-label">🧪 Nồng độ khí NH3 (MQ-137)</div>
+        <div class="card-value" id="val-nh3" style="color: var(--amber);">-- ppm</div>
+        <div class="card-sub" id="sub-nh3">Ngưỡng an toàn: &lt; 15.0 ppm</div>
+      </div>
+      <div class="card highlight-vpd" id="card-vpd" style="display: none;">
+        <div class="card-label">🌱 Chỉ số VPD (Nhà kính)</div>
+        <div class="card-value" id="val-vpd" style="color: var(--green);">-- kPa</div>
+        <div class="card-sub" id="sub-vpd">d(VPD)/dt: -- | Chuẩn: 0.8 – 1.2 kPa</div>
+      </div>
+    </section>
+
+    <section class="ai-hero-card">
+      <div class="ai-hero-header">
+        <h3>🤖 PHÂN TÍCH XU HƯỚNG & ĐỀ XUẤT AI (3 CHU KỲ GẦN NHẤT)</h3>
+        <span class="ai-badge" id="ai-mode-badge">Phân tích THI & NH3 Chuồng nuôi</span>
+      </div>
+      <div class="ai-grid">
+        <div class="ai-box">
+          <div class="ai-box-title">📈 Nhận định diễn biến xu hướng:</div>
+          <div class="ai-box-content" id="ai-trend-text">Đang tổng hợp dữ liệu 3 chu kỳ liên tiếp để đánh giá tốc độ biến thiên...</div>
+        </div>
+        <div class="ai-box">
+          <div class="ai-box-title">💡 Khuyến nghị & Hành động đề xuất:</div>
+          <div class="ai-box-content" id="ai-advice-text">Hệ thống đang đối chiếu chỉ số với ngưỡng sinh học chuẩn của đối tượng...</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid-main">
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <h3 style="font-size: 1.02rem;">📊 Biểu Đồ Biến Thiên Thời Gian Thực</h3>
+          <button class="btn-primary" style="padding: 5px 12px; font-size: 0.8rem;" onclick="clearChart()">Làm mới biểu đồ</button>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="envChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+          <h3 style="font-size: 1.02rem;">⚡ Trạng Thái Hoạt Động Thiết Bị</h3>
+          <span style="font-size: 0.84rem; font-weight: 800; color: var(--blue);" id="fan-summary-text">Quạt: 0/2 đang quay</span>
+        </div>
+
+        <div class="device-card" id="box-fan1">
+          <div class="device-left">
+            <div class="device-icon"><span id="icon-fan1">🌀</span></div>
+            <div>
+              <strong style="font-size: 0.96rem;">Quạt thông gió 1 (Chân G26)</strong>
+              <div style="font-size: 0.82rem; color: var(--muted);" id="desc-fan1">Đang ở chế độ chờ</div>
+            </div>
+          </div>
+          <span class="status-pill pill-off" id="pill-fan1">⚫ ĐANG TẮT</span>
+        </div>
+
+        <div class="device-card" id="box-fan2">
+          <div class="device-left">
+            <div class="device-icon"><span id="icon-fan2">🌀</span></div>
+            <div>
+              <strong style="font-size: 0.96rem;">Quạt thông gió 2 (Chân G13)</strong>
+              <div style="font-size: 0.82rem; color: var(--muted);" id="desc-fan2">Đang ở chế độ chờ</div>
+            </div>
+          </div>
+          <span class="status-pill pill-off" id="pill-fan2">⚫ ĐANG TẮT</span>
+        </div>
+
+        <div class="device-card" id="box-mist">
+          <div class="device-left">
+            <div class="device-icon"><span id="icon-mist">💦</span></div>
+            <div>
+              <strong style="font-size: 0.96rem;">Hệ thống Phun sương (Chân G27)</strong>
+              <div style="font-size: 0.82rem; color: var(--muted);" id="desc-mist">Đang ở chế độ chờ</div>
+            </div>
+          </div>
+          <span class="status-pill pill-off" id="pill-mist">⚫ ĐANG TẮT</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const DEFAULT_FIREBASE = "https://khkt-12266-default-rtdb.firebaseio.com";
+    let firebaseUrl = localStorage.getItem("khkt_firebase_url") || DEFAULT_FIREBASE;
+    document.getElementById("firebase-url-input").value = firebaseUrl;
+
+    let adminPass = localStorage.getItem("khkt_admin_pass") || "1234";
+    let isAdminOpen = false;
+
+    let subjectCatalog = {
+      lon_thit:  { name: "🐷 Lợn thịt (Giai đoạn vỗ béo)", mode: "CHUONG_NUOI", thi_fan1: 78.0, thi_fan2: 80.0, nh3_danger: 15.0, vpd_low: 0.8, vpd_opt_high: 1.2, vpd_danger: 1.6 },
+      lon_con:   { name: "🐖 Lợn con theo mẹ", mode: "CHUONG_NUOI", thi_fan1: 77.0, thi_fan2: 79.0, nh3_danger: 12.0, vpd_low: 0.8, vpd_opt_high: 1.2, vpd_danger: 1.6 },
+      bo_sua:    { name: "🐄 Bò sữa khai thác", mode: "CHUONG_NUOI", thi_fan1: 72.0, thi_fan2: 75.0, nh3_danger: 15.0, vpd_low: 0.8, vpd_opt_high: 1.2, vpd_danger: 1.6 },
+      ga_thit:   { name: "🐔 Gà thịt công nghiệp", mode: "CHUONG_NUOI", thi_fan1: 75.0, thi_fan2: 78.0, nh3_danger: 15.0, vpd_low: 0.8, vpd_opt_high: 1.2, vpd_danger: 1.6 },
+      ca_chua:   { name: "🍅 Cà chua & Dưa lưới (Nhà kính)", mode: "NHA_KINH", thi_fan1: 78.0, thi_fan2: 80.0, nh3_danger: 15.0, vpd_low: 0.8, vpd_opt_high: 1.2, vpd_danger: 1.6 },
+      rau_an_la: { name: "🥬 Rau ăn lá / Xà lách (Nhà kính)", mode: "NHA_KINH", thi_fan1: 78.0, thi_fan2: 80.0, nh3_danger: 15.0, vpd_low: 0.6, vpd_opt_high: 1.0, vpd_danger: 1.4 },
+      hoa_lan:   { name: "🌸 Hoa lan & Cây giống (Nhà kính)", mode: "NHA_KINH", thi_fan1: 78.0, thi_fan2: 80.0, nh3_danger: 15.0, vpd_low: 0.7, vpd_opt_high: 1.1, vpd_danger: 1.5 }
+    };
+
+    let selectedKey = "lon_thit";
+    let currentObj = subjectCatalog[selectedKey];
+
+    function renderSubjectDropdown() {
+      const select = document.getElementById("user-subject-select");
+      const prevVal = selectedKey;
+      select.innerHTML = "";
+      Object.keys(subjectCatalog).forEach(key => {
+        const item = subjectCatalog[key];
+        const opt = document.createElement("option");
+        opt.value = key;
+        const zoneTag = item.mode === "CHUONG_NUOI" ? "[Chuồng nuôi]" : "[Nhà kính]";
+        opt.textContent = `${item.name} ${zoneTag}`;
+        select.appendChild(opt);
+      });
+      if (subjectCatalog[prevVal]) {
+        select.value = prevVal;
+      }
+    }
+
+    function applyZoneVisibility() {
+      const isChuong = currentObj.mode === "CHUONG_NUOI";
+      const zonePill = document.getElementById("zone-indicator-pill");
+      const cardThi = document.getElementById("card-thi");
+      const cardNh3 = document.getElementById("card-nh3");
+      const cardVpd = document.getElementById("card-vpd");
+      const threshBadge = document.getElementById("threshold-badge");
+      const aiBadge = document.getElementById("ai-mode-badge");
+
+      if (isChuong) {
+        zonePill.className = "zone-pill zone-chuong";
+        zonePill.textContent = "🐷 Khu vực: CHUỒNG NUÔI (Chỉ số THI & Khí NH3)";
+        cardThi.style.display = "block";
+        cardNh3.style.display = "block";
+        cardVpd.style.display = "none";
+        threshBadge.textContent = `Ngưỡng chuẩn: THI < ${currentObj.thi_fan1} | NH3 < ${currentObj.nh3_danger} ppm`;
+        aiBadge.textContent = `Phân tích THI & NH3 • ${currentObj.name}`;
+        envChart.data.datasets[2].hidden = false;
+        envChart.data.datasets[3].hidden = false;
+        envChart.data.datasets[4].hidden = true;
+      } else {
+        zonePill.className = "zone-pill zone-nhakinh";
+        zonePill.textContent = "🌱 Khu vực: NHÀ KÍNH (Chỉ dùng chỉ số VPD)";
+        cardThi.style.display = "none";
+        cardNh3.style.display = "none";
+        cardVpd.style.display = "block";
+        threshBadge.textContent = `Ngưỡng VPD chuẩn: ${currentObj.vpd_low} – ${currentObj.vpd_opt_high} kPa (Phun sương > ${currentObj.vpd_danger})`;
+        aiBadge.textContent = `Phân tích VPD • ${currentObj.name}`;
+        envChart.data.datasets[2].hidden = true;
+        envChart.data.datasets[3].hidden = true;
+        envChart.data.datasets[4].hidden = false;
+      }
+      envChart.update();
+    }
+
+    async function onUserSelectSubject() {
+      selectedKey = document.getElementById("user-subject-select").value;
+      currentObj = subjectCatalog[selectedKey];
+      applyZoneVisibility();
+
+      try {
+        await Promise.all([
+          fetch(`${firebaseUrl}/dieu_khien/che_do.json`, {
+            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(currentObj.mode)
+          }),
+          fetch(`${firebaseUrl}/dieu_khien/doi_tuong.json`, {
+            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(currentObj.name)
+          }),
+          fetch(`${firebaseUrl}/dieu_khien/nguong.json`, {
+            method: "PUT", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              thi_fan1: currentObj.thi_fan1,
+              thi_fan2: currentObj.thi_fan2,
+              nh3_danger: currentObj.nh3_danger,
+              vpd_low: currentObj.vpd_low,
+              vpd_opt_high: currentObj.vpd_opt_high,
+              vpd_danger: currentObj.vpd_danger
+            })
+          })
+        ]);
+      } catch (e) {}
+    }
+
+    function toggleRoleMode() {
+      if (isAdminOpen) {
+        closeAdminPanel();
+        return;
+      }
+      const pass = prompt("Nhập mật khẩu Máy Chủ:");
+      if (pass === null) return;
+      if (pass === adminPass) {
+        isAdminOpen = true;
+        document.getElementById("admin-panel").classList.add("visible");
+        document.getElementById("btn-toggle-role").classList.add("is-admin");
+        document.getElementById("btn-toggle-role").textContent = "🔓 Đang mở Máy Chủ";
+      } else {
+        alert("Sai mật khẩu Máy Chủ!");
+      }
+    }
+
+    function closeAdminPanel() {
+      isAdminOpen = false;
+      document.getElementById("admin-panel").classList.remove("visible");
+      document.getElementById("btn-toggle-role").classList.remove("is-admin");
+      document.getElementById("btn-toggle-role").textContent = "🔒 Chế độ Máy Chủ (Thêm ngưỡng chuẩn)";
+    }
+
+    async function changeAdminPassword() {
+      const nextPass = document.getElementById("new-admin-pass").value.trim();
+      if (nextPass.length < 3) {
+        alert("Mật khẩu mới phải có ít nhất 3 ký tự!");
+        return;
+      }
+      adminPass = nextPass;
+      localStorage.setItem("khkt_admin_pass", adminPass);
+      document.getElementById("new-admin-pass").value = "";
+
+      try {
+        await fetch(`${firebaseUrl}/dieu_khien/mat_khau_admin.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(adminPass)
+        });
+      } catch (e) {}
+
+      const msg = document.getElementById("admin-save-msg");
+      msg.textContent = "✅ Đã cập nhật mật khẩu Máy Chủ thành công!";
+      setTimeout(() => msg.textContent = "", 3500);
+    }
+
+    function toggleAdminThresholdInputs() {
+      const isChuong = document.getElementById("admin-zone-type").value === "CHUONG_NUOI";
+      document.getElementById("admin-thi-min-box").style.display = isChuong ? "block" : "none";
+      document.getElementById("admin-thi-max-box").style.display = isChuong ? "block" : "none";
+      document.getElementById("admin-nh3-max-box").style.display = isChuong ? "block" : "none";
+      document.getElementById("admin-vpd-min-box").style.display = isChuong ? "none" : "block";
+      document.getElementById("admin-vpd-opt-box").style.display = isChuong ? "none" : "block";
+      document.getElementById("admin-vpd-max-box").style.display = isChuong ? "none" : "block";
+    }
+
+    async function addCustomSubjectThreshold() {
+      const mode = document.getElementById("admin-zone-type").value;
+      const rawName = document.getElementById("admin-subject-name").value.trim();
+      if (!rawName) {
+        alert("Vui lòng nhập tên đối tượng giám sát!");
+        return;
+      }
+      const key = "custom_" + Date.now();
+      const newEntry = {
+        name: (mode === "CHUONG_NUOI" ? "🐷 " : "🌱 ") + rawName,
+        mode: mode,
+        thi_fan1: parseFloat(document.getElementById("admin-thi-min").value) || 78.0,
+        thi_fan2: parseFloat(document.getElementById("admin-thi-max").value) || 80.0,
+        nh3_danger: parseFloat(document.getElementById("admin-nh3-max").value) || 15.0,
+        vpd_low: parseFloat(document.getElementById("admin-vpd-min").value) || 0.8,
+        vpd_opt_high: parseFloat(document.getElementById("admin-vpd-opt").value) || 1.2,
+        vpd_danger: parseFloat(document.getElementById("admin-vpd-max").value) || 1.6
+      };
+
+      subjectCatalog[key] = newEntry;
+      selectedKey = key;
+      currentObj = newEntry;
+      renderSubjectDropdown();
+      await onUserSelectSubject();
+
+      try {
+        await fetch(`${firebaseUrl}/danh_muc_nguong/${key}.json`, {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(newEntry)
+        });
+      } catch (e) {}
+
+      document.getElementById("admin-subject-name").value = "";
+      const msg = document.getElementById("admin-save-msg");
+      msg.textContent = `✅ Đã thêm "${newEntry.name}" vào danh sách lựa chọn của Người Dùng!`;
+      setTimeout(() => msg.textContent = "", 3500);
+    }
+
+    function saveFirebaseUrl() {
+      let raw = document.getElementById("firebase-url-input").value.trim().replace(/\/+$/, "");
+      if (!raw.startsWith("http")) {
+        alert("Link Firebase phải bắt đầu bằng https://");
+        return;
+      }
+      firebaseUrl = raw;
+      localStorage.setItem("khkt_firebase_url", firebaseUrl);
+      clearChart();
+      fetchDashboardData();
+    }
+
+    function updateAINotice(sensor) {
+      const o = currentObj;
+      if (o.mode === "CHUONG_NUOI") {
+        const thi = sensor.thi ?? 0;
+        const nh3 = sensor.nh3 ?? 0;
+        const dThi = sensor.d_thi_dt ?? 0;
+        let trendDesc = "đang duy trì trạng thái ổn định";
+        if (dThi > 0.12) trendDesc = `đang TĂNG NHANH (+${dThi}/chu kỳ), nhiệt tích tụ trong chuồng tăng rõ rệt`;
+        else if (dThi > 0.02) trendDesc = `có xu hướng tăng nhẹ (+${dThi}/chu kỳ)`;
+        else if (dThi < -0.12) trendDesc = `đang GIẢM NHANH (${dThi}/chu kỳ), không khí chuồng đang mát dần`;
+        else if (dThi < -0.02) trendDesc = `có xu hướng giảm nhẹ (${dThi}/chu kỳ)`;
+
+        document.getElementById("ai-trend-text").innerHTML =
+          `Qua 3 chu kỳ đo gần nhất, chỉ số <strong>THI của ${o.name} ${trendDesc}</strong> (hiện tại: <strong>${thi}</strong>) và nồng độ khí <strong>NH3 ở mức ${nh3} ppm</strong>.`;
+
+        if (nh3 >= o.nh3_danger && thi > o.thi_fan2) {
+          document.getElementById("ai-advice-text").innerHTML =
+            `🚨 <strong>CẢNH BÁO KÉP (NH3 & STRESS NHIỆT):</strong> Khí NH3 (${nh3} ppm ≥ ${o.nh3_danger}) và THI (${thi} > ${o.thi_fan2}) cùng vượt ngưỡng! Hệ thống đã bật tối đa 2 quạt thông gió để thải khí độc và hạ nhiệt khẩn cấp.`;
+        } else if (nh3 >= o.nh3_danger) {
+          document.getElementById("ai-advice-text").innerHTML =
+            `☣️ <strong>CẢNH BÁO KHÍ ĐỘC NH3 CAO:</strong> Nồng độ NH3 đạt <strong>${nh3} ppm</strong> (vượt ngưỡng ${o.nh3_danger} ppm). Hệ thống đã kích hoạt tối đa 2 quạt hút khí độc; cần vệ sinh chất thải chuồng nuôi ngay.`;
+        } else if (thi > o.thi_fan2) {
+          document.getElementById("ai-advice-text").innerHTML =
+            `🔥 <strong>CẢNH BÁO STRESS NHIỆT CẤP 2:</strong> THI (${thi}) vượt ${o.thi_fan2}. Hệ thống đã bật đồng thời 2 quạt làm mát; khuyến nghị bổ sung nước uống mát cho ${o.name}.`;
+        } else if (thi >= o.thi_fan1) {
+          document.getElementById("ai-advice-text").innerHTML =
+            `⚠️ <strong>CẢNH BÁO NHIỆT CẤP 1:</strong> THI (${thi}) nằm trong khoảng ${o.thi_fan1} – ${o.thi_fan2}. Hệ thống đã bật 1 quạt thông gió đối lưu để làm dịu không khí chuồng.`;
+        } else {
+          document.getElementById("ai-advice-text").innerHTML =
+            `✅ <strong>VI KHÍ HẬU & KHÔNG KHÍ SẠCH:</strong> THI (${thi}) dưới ngưỡng ${o.thi_fan1} và khí NH3 (${nh3} ppm) an toàn. Hệ thống khóa ngắt quạt để giữ ấm cho ${o.name}.`;
+        }
+      } else {
+        const vpd = sensor.vpd ?? 0;
+        const dVpd = sensor.d_vpd_dt ?? 0;
+        let trendDesc = "đang duy trì cân bằng ổn định";
+        if (dVpd > 0.025) trendDesc = `đang TĂNG NHANH (+${dVpd} kPa/chu kỳ), không khí nhà kính đang khô đi nhanh chóng`;
+        else if (dVpd > 0.006) trendDesc = `có xu hướng tăng nhẹ (+${dVpd} kPa/chu kỳ)`;
+        else if (dVpd < -0.025) trendDesc = `đang GIẢM NHANH (${dVpd} kPa/chu kỳ), độ ẩm không khí đang tăng cao`;
+        else if (dVpd < -0.006) trendDesc = `có xu hướng giảm nhẹ (${dVpd} kPa/chu kỳ)`;
+
+        document.getElementById("ai-trend-text").innerHTML =
+          `Qua 3 chu kỳ đo gần nhất, chỉ số <strong>VPD của ${o.name} ${trendDesc}</strong> (mức hiện tại: <strong>${vpd} kPa</strong>).`;
+
+        if (vpd > o.vpd_danger) {
+          document.getElementById("ai-advice-text").innerHTML =
+            `🔥 <strong>CẢNH BÁO KHÔ NÓNG & ĐÓNG KHÍ KHỔNG:</strong> VPD (${vpd} kPa) vượt ngưỡng ${o.vpd_danger} kPa. Hệ thống đã kích hoạt phun sương bù ẩm ngay lập tức để chống héo rũ.`;
+        } else if (vpd < o.vpd_low) {
+          document.getElementById("ai-advice-text").innerHTML =
+            `💧 <strong>CẢNH BÁO ẨM CAO & NGUY CƠ NẤM BỆNH:</strong> VPD (${vpd} kPa) thấp hơn mức tối thiểu ${o.vpd_low} kPa. Hệ thống đã bật 1 quạt đối lưu để tăng thoát hơi nước.`;
+        } else if (vpd > o.vpd_opt_high) {
+          document.getElementById("ai-advice-text").innerHTML =
+            `⚡ <strong>THEO DÕI ĐỘ KHÔ:</strong> VPD (${vpd} kPa) hơi cao hơn vùng tối ưu (${o.vpd_opt_high} kPa), hệ thống sẽ tự động phun sương nếu vượt ${o.vpd_danger} kPa.`;
+        } else {
+          document.getElementById("ai-advice-text").innerHTML =
+            `🌿 <strong>QUANG HỢP TỐI ƯU:</strong> VPD nằm trọn trong vùng vàng [${o.vpd_low} – ${o.vpd_opt_high} kPa], khí khổng lá mở tối đa để hấp thụ dinh dưỡng và CO₂.`;
+        }
+      }
+    }
+
+    const ctx = document.getElementById("envChart").getContext("2d");
+    const envChart = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: [],
+        datasets: [
+          { label: "Nhiệt độ (°C)", data: [], borderColor: "#ef4444", backgroundColor: "rgba(239,68,68,0.1)", yAxisID: "y", tension: 0.3 },
+          { label: "Độ ẩm (%)", data: [], borderColor: "#3b82f6", backgroundColor: "rgba(59,130,246,0.1)", yAxisID: "y", tension: 0.3 },
+          { label: "Chỉ số THI", data: [], borderColor: "#8b5cf6", borderWidth: 3, yAxisID: "y", tension: 0.3, hidden: false },
+          { label: "Khí NH3 (ppm)", data: [], borderColor: "#f59e0b", borderWidth: 3, yAxisID: "y1", tension: 0.3, hidden: false },
+          { label: "Chỉ số VPD (kPa)", data: [], borderColor: "#10b981", borderWidth: 3, yAxisID: "y1", tension: 0.3, hidden: true }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        scales: {
+          y: { type: "linear", display: true, position: "left", title: { display: true, text: "°C / % / THI" } },
+          y1: { type: "linear", display: true, position: "right", title: { display: true, text: "NH3 (ppm) / VPD (kPa)" }, grid: { drawOnChartArea: false } }
+        }
+      }
+    });
+
+    function clearChart() {
+      envChart.data.labels = [];
+      envChart.data.datasets.forEach(ds => ds.data = []);
+      envChart.update();
+    }
+
+    function renderAnimatedDevices(f1On, f2On, mistOn) {
+      const activeFans = (f1On ? 1 : 0) + (f2On ? 1 : 0);
+      document.getElementById("fan-summary-text").textContent = `Quạt: ${activeFans}/2 đang quay`;
+
+      const boxF1 = document.getElementById("box-fan1");
+      const iconF1 = document.getElementById("icon-fan1");
+      const pillF1 = document.getElementById("pill-fan1");
+      const descF1 = document.getElementById("desc-fan1");
+      if (f1On) {
+        boxF1.className = "device-card is-running";
+        iconF1.className = "spin-fan";
+        pillF1.className = "status-pill pill-on-fan";
+        pillF1.textContent = "🟢 ĐANG QUAY";
+        descF1.textContent = "Đang lưu thông & thải khí độc";
+      } else {
+        boxF1.className = "device-card";
+        iconF1.className = "";
+        pillF1.className = "status-pill pill-off";
+        pillF1.textContent = "⚫ ĐANG TẮT";
+        descF1.textContent = "Đang ở chế độ chờ";
+      }
+
+      const boxF2 = document.getElementById("box-fan2");
+      const iconF2 = document.getElementById("icon-fan2");
+      const pillF2 = document.getElementById("pill-fan2");
+      const descF2 = document.getElementById("desc-fan2");
+      if (f2On) {
+        boxF2.className = "device-card is-running";
+        iconF2.className = "spin-fan";
+        pillF2.className = "status-pill pill-on-fan";
+        pillF2.textContent = "🟢 ĐANG QUAY";
+        descF2.textContent = "Đang tăng cường đối lưu buồng";
+      } else {
+        boxF2.className = "device-card";
+        iconF2.className = "";
+        pillF2.className = "status-pill pill-off";
+        pillF2.textContent = "⚫ ĐANG TẮT";
+        descF2.textContent = "Đang ở chế độ chờ";
+      }
+
+      const boxM = document.getElementById("box-mist");
+      const iconM = document.getElementById("icon-mist");
+      const pillM = document.getElementById("pill-mist");
+      const descM = document.getElementById("desc-mist");
+      if (mistOn) {
+        boxM.className = "device-card is-mist-running";
+        iconM.className = "pulse-mist";
+        pillM.className = "status-pill pill-on-mist";
+        pillM.textContent = "🔵 ĐANG PHUN";
+        descM.textContent = "Đang phun sương hạt mịn bù ẩm";
+      } else {
+        boxM.className = "device-card";
+        iconM.className = "";
+        pillM.className = "status-pill pill-off";
+        pillM.textContent = "⚫ ĐANG TẮT";
+        descM.textContent = "Đang ở chế độ chờ";
+      }
+    }
+
+    async function fetchDashboardData() {
+      try {
+        const [resSensor, resCatalog, resRemotePass] = await Promise.all([
+          fetch(`${firebaseUrl}/cam_bien.json`),
+          fetch(`${firebaseUrl}/danh_muc_nguong.json`),
+          fetch(`${firebaseUrl}/dieu_khien/mat_khau_admin.json`)
+        ]);
+        if (!resSensor.ok) throw new Error("HTTP error");
+
+        const sensor = await resSensor.json();
+        const remoteCatalog = await resCatalog.json();
+        const remotePass = await resRemotePass.json();
+
+        const dot = document.getElementById("conn-dot");
+        dot.classList.add("online");
+        document.getElementById("conn-text").textContent = "Đang trực tuyến";
+
+        if (typeof remotePass === "string" && remotePass.length >= 3) {
+          adminPass = remotePass;
+          localStorage.setItem("khkt_admin_pass", adminPass);
+        }
+
+        if (remoteCatalog && typeof remoteCatalog === "object") {
+          Object.assign(subjectCatalog, remoteCatalog);
+          renderSubjectDropdown();
+        }
+
+        if (sensor) {
+          const o = currentObj;
+          const nh3Val = sensor.nh3 ?? 0;
+
+          document.getElementById("val-temp").textContent = `${sensor.nhiet_do ?? "--"} °C`;
+          document.getElementById("val-rh").textContent = `${sensor.do_am ?? "--"} %`;
+          document.getElementById("val-thi").textContent = `${sensor.thi ?? "--"}`;
+          document.getElementById("sub-thi").textContent = `d(THI)/dt: ${sensor.d_thi_dt ?? 0} | 1 quạt ≥ ${o.thi_fan1} • 2 quạt > ${o.thi_fan2}`;
+          document.getElementById("val-nh3").textContent = `${nh3Val} ppm`;
+          document.getElementById("sub-nh3").textContent = `Ngưỡng cảnh báo: ≥ ${o.nh3_danger} ppm (Bật 2 quạt)`;
+          document.getElementById("val-vpd").textContent = `${sensor.vpd ?? "--"} kPa`;
+          document.getElementById("sub-vpd").textContent = `d(VPD)/dt: ${sensor.d_vpd_dt ?? 0} | Chuẩn: ${o.vpd_low} – ${o.vpd_opt_high}`;
+
+          const f1On = Boolean(sensor.quat_1 !== undefined ? sensor.quat_1 : (sensor.cap_quat >= 1));
+          const f2On = Boolean(sensor.quat_2 !== undefined ? sensor.quat_2 : (sensor.cap_quat >= 2));
+          const mistOn = Boolean(sensor.phun_suong);
+
+          renderAnimatedDevices(f1On, f2On, mistOn);
+
+          const hero = document.getElementById("alert-hero");
+          const title = document.getElementById("alert-title");
+          const detail = document.getElementById("alert-detail");
+          let alertList = [];
+
+          if (o.mode === "CHUONG_NUOI") {
+            if (nh3Val >= o.nh3_danger) {
+              alertList.push(`Khí NH3 (${nh3Val} ppm) vượt ngưỡng nguy hiểm (${o.nh3_danger} ppm) — Bật 2 quạt thải khí!`);
+            }
+            if (sensor.thi > o.thi_fan2) {
+              alertList.push(`Chỉ số THI (${sensor.thi}) vượt ${o.thi_fan2} — Bật 2 quạt làm mát!`);
+            } else if (sensor.thi >= o.thi_fan1) {
+              alertList.push(`Chỉ số THI (${sensor.thi}) đạt ngưỡng ${o.thi_fan1}–${o.thi_fan2} — Bật 1 quạt thông gió!`);
+            }
+          } else {
+            if (sensor.vpd > o.vpd_danger) {
+              alertList.push(`Chỉ số VPD (${sensor.vpd} kPa) vượt ngưỡng khô (${o.vpd_danger} kPa) — Đã bật phun sương!`);
+            } else if (sensor.vpd < o.vpd_low) {
+              alertList.push(`Chỉ số VPD (${sensor.vpd} kPa) thấp dưới ${o.vpd_low} kPa — Đã bật 1 quạt thông gió!`);
+            }
+          }
+
+          if (alertList.length > 0) {
+            hero.className = "alert-hero danger";
+            title.textContent = `🚨 CẢNH BÁO VI KHÍ HẬU — ${o.name.toUpperCase()}`;
+            detail.textContent = alertList.join(" | ");
+          } else {
+            hero.className = "alert-hero safe";
+            title.textContent = `✅ MÔI TRƯỜNG AN TOÀN — ${o.name}`;
+            detail.textContent = o.mode === "CHUONG_NUOI"
+              ? `Chỉ số THI (${sensor.thi}) và nồng độ NH3 (${nh3Val} ppm) đều nằm trong ngưỡng an toàn.`
+              : `Chỉ số VPD (${sensor.vpd} kPa) nằm trong ngưỡng sinh trưởng chuẩn của cây trồng.`;
+          }
+
+          updateAINotice(sensor);
+
+          const timeLabel = new Date().toLocaleTimeString("vi-VN");
+          document.getElementById("last-update").textContent = "Cập nhật: " + timeLabel;
+
+          envChart.data.labels.push(timeLabel);
+          envChart.data.datasets[0].data.push(sensor.nhiet_do);
+          envChart.data.datasets[1].data.push(sensor.do_am);
+          envChart.data.datasets[2].data.push(sensor.thi);
+          envChart.data.datasets[3].data.push(nh3Val);
+          envChart.data.datasets[4].data.push(sensor.vpd);
+
+          if (envChart.data.labels.length > 25) {
+            envChart.data.labels.shift();
+            envChart.data.datasets.forEach(ds => ds.data.shift());
+          }
+          envChart.update();
+        }
+      } catch (e) {
+        const dot = document.getElementById("conn-dot");
+        dot.classList.remove("online");
+        dot.style.background = "#f87171";
+        document.getElementById("conn-text").textContent = "Mất kết nối";
+      }
+    }
+
+    renderSubjectDropdown();
+    applyZoneVisibility();
+    fetchDashboardData();
+    setInterval(fetchDashboardData, 3000);
+  </script>
+</body>
+</html>
