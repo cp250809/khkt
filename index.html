@@ -296,20 +296,19 @@
     }
     @media (max-width: 920px) { .grid-main { grid-template-columns: 1fr; } }
 
-    .chart-wrapper { position: relative; height: 310px; width: 100%; margin-top: 10px; }
+    .chart-wrapper { position: relative; height: 340px; width: 100%; margin-top: 10px; }
 
     .device-card {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 14px 16px;
+      padding: 12px 15px;
       border-radius: 14px;
       background: #f8fafc;
       border: 2px solid var(--border);
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       transition: all 0.25s ease;
     }
-    .device-card:last-child { margin-bottom: 0; }
     .device-card.is-running {
       background: #f0fdf4;
       border-color: #22c55e;
@@ -322,14 +321,14 @@
     }
     .device-left { display: flex; align-items: center; gap: 12px; }
     .device-icon {
-      width: 44px;
-      height: 44px;
+      width: 42px;
+      height: 42px;
       border-radius: 12px;
       background: #e2e8f0;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.45rem;
+      font-size: 1.4rem;
       transition: 0.25s;
     }
     .device-card.is-running .device-icon { background: #dcfce7; }
@@ -342,9 +341,9 @@
     @keyframes mistAnim { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.22); } }
 
     .status-pill {
-      padding: 6px 14px;
+      padding: 5px 12px;
       border-radius: 999px;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 800;
       display: inline-flex;
       align-items: center;
@@ -353,6 +352,46 @@
     .pill-on-fan { background: #16a34a; color: #fff; }
     .pill-on-mist { background: #2563eb; color: #fff; }
     .pill-off { background: #e2e8f0; color: #64748b; }
+
+    .emergency-box {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 2px dashed #fecaca;
+    }
+    .emergency-title {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #991b1b;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .emergency-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .btn-estop {
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 2px solid #ef4444;
+      background: #fef2f2;
+      color: #b91c1c;
+      font-weight: 800;
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: center;
+    }
+    .btn-estop:hover { background: #fee2e2; }
+    .btn-estop.active-lock {
+      background: #dc2626;
+      color: #ffffff;
+      border-color: #991b1b;
+      box-shadow: 0 0 12px rgba(220, 38, 38, 0.45);
+    }
   </style>
 </head>
 <body>
@@ -517,8 +556,8 @@
       </div>
 
       <div class="card">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
-          <h3 style="font-size: 1.02rem;">⚡ Trạng Thái Hoạt Động Thiết Bị</h3>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <h3 style="font-size: 1.02rem;">⚡ Trạng Thái & Ngắt Khẩn Cấp</h3>
           <span style="font-size: 0.84rem; font-weight: 800; color: var(--blue);" id="fan-summary-text">Quạt: 0/2 đang quay</span>
         </div>
 
@@ -526,8 +565,8 @@
           <div class="device-left">
             <div class="device-icon"><span id="icon-fan1">🌀</span></div>
             <div>
-              <strong style="font-size: 0.96rem;">Quạt thông gió 1 (Chân G26)</strong>
-              <div style="font-size: 0.82rem; color: var(--muted);" id="desc-fan1">Đang ở chế độ chờ</div>
+              <strong style="font-size: 0.94rem;">Quạt thông gió 1 (Chân G26)</strong>
+              <div style="font-size: 0.8rem; color: var(--muted);" id="desc-fan1">Đang ở chế độ chờ</div>
             </div>
           </div>
           <span class="status-pill pill-off" id="pill-fan1">⚫ ĐANG TẮT</span>
@@ -537,8 +576,8 @@
           <div class="device-left">
             <div class="device-icon"><span id="icon-fan2">🌀</span></div>
             <div>
-              <strong style="font-size: 0.96rem;">Quạt thông gió 2 (Chân G13)</strong>
-              <div style="font-size: 0.82rem; color: var(--muted);" id="desc-fan2">Đang ở chế độ chờ</div>
+              <strong style="font-size: 0.94rem;">Quạt thông gió 2 (Chân G13)</strong>
+              <div style="font-size: 0.8rem; color: var(--muted);" id="desc-fan2">Đang ở chế độ chờ</div>
             </div>
           </div>
           <span class="status-pill pill-off" id="pill-fan2">⚫ ĐANG TẮT</span>
@@ -548,11 +587,19 @@
           <div class="device-left">
             <div class="device-icon"><span id="icon-mist">💦</span></div>
             <div>
-              <strong style="font-size: 0.96rem;">Hệ thống Phun sương (Chân G27)</strong>
-              <div style="font-size: 0.82rem; color: var(--muted);" id="desc-mist">Đang ở chế độ chờ</div>
+              <strong style="font-size: 0.94rem;">Hệ thống Phun sương (Chân G27)</strong>
+              <div style="font-size: 0.8rem; color: var(--muted);" id="desc-mist">Đang ở chế độ chờ</div>
             </div>
           </div>
           <span class="status-pill pill-off" id="pill-mist">⚫ ĐANG TẮT</span>
+        </div>
+
+        <div class="emergency-box">
+          <div class="emergency-title">🚨 Điều khiển Ngắt Khẩn Cấp (Đồng bộ ESP32 & Telegram)</div>
+          <div class="emergency-grid">
+            <button class="btn-estop" id="btn-estop-fan" onclick="toggleEmergencyFan()">🛑 Tắt Quạt Khẩn Cấp</button>
+            <button class="btn-estop" id="btn-estop-mist" onclick="toggleEmergencyMist()">🛑 Tắt Phun Sương</button>
+          </div>
         </div>
       </div>
     </section>
@@ -565,6 +612,8 @@
 
     let adminPass = localStorage.getItem("khkt_admin_pass") || "1234";
     let isAdminOpen = false;
+    let estopFanState = false;
+    let estopMistState = false;
 
     let subjectCatalog = {
       lon_thit:  { name: "🐷 Lợn thịt (Giai đoạn vỗ béo)", mode: "CHUONG_NUOI", thi_fan1: 78.0, thi_fan2: 80.0, nh3_danger: 15.0, vpd_low: 0.8, vpd_opt_high: 1.2, vpd_danger: 1.6 },
@@ -578,6 +627,51 @@
 
     let selectedKey = "lon_thit";
     let currentObj = subjectCatalog[selectedKey];
+
+    function renderEmergencyButtons() {
+      const btnFan = document.getElementById("btn-estop-fan");
+      const btnMist = document.getElementById("btn-estop-mist");
+
+      if (estopFanState) {
+        btnFan.classList.add("active-lock");
+        btnFan.textContent = "🔒 QUẠT ĐANG KHÓA (Bấm mở)";
+      } else {
+        btnFan.classList.remove("active-lock");
+        btnFan.textContent = "🛑 Tắt Quạt Khẩn Cấp";
+      }
+
+      if (estopMistState) {
+        btnMist.classList.add("active-lock");
+        btnMist.textContent = "🔒 PHUN SƯƠNG KHÓA (Bấm mở)";
+      } else {
+        btnMist.classList.remove("active-lock");
+        btnMist.textContent = "🛑 Tắt Phun Sương";
+      }
+    }
+
+    async function toggleEmergencyFan() {
+      estopFanState = !estopFanState;
+      renderEmergencyButtons();
+      try {
+        await fetch(`${firebaseUrl}/dieu_khien/tat_quat_khan_cap.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(estopFanState)
+        });
+      } catch (e) {}
+    }
+
+    async function toggleEmergencyMist() {
+      estopMistState = !estopMistState;
+      renderEmergencyButtons();
+      try {
+        await fetch(`${firebaseUrl}/dieu_khien/tat_phun_suong_khan_cap.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(estopMistState)
+        });
+      } catch (e) {}
+    }
 
     function renderSubjectDropdown() {
       const select = document.getElementById("user-subject-select");
@@ -873,7 +967,7 @@
         iconF1.className = "";
         pillF1.className = "status-pill pill-off";
         pillF1.textContent = "⚫ ĐANG TẮT";
-        descF1.textContent = "Đang ở chế độ chờ";
+        descF1.textContent = estopFanState ? "Đã ngắt khẩn cấp" : "Đang ở chế độ chờ";
       }
 
       const boxF2 = document.getElementById("box-fan2");
@@ -891,7 +985,7 @@
         iconF2.className = "";
         pillF2.className = "status-pill pill-off";
         pillF2.textContent = "⚫ ĐANG TẮT";
-        descF2.textContent = "Đang ở chế độ chờ";
+        descF2.textContent = estopFanState ? "Đã ngắt khẩn cấp" : "Đang ở chế độ chờ";
       }
 
       const boxM = document.getElementById("box-mist");
@@ -909,30 +1003,39 @@
         iconM.className = "";
         pillM.className = "status-pill pill-off";
         pillM.textContent = "⚫ ĐANG TẮT";
-        descM.textContent = "Đang ở chế độ chờ";
+        descM.textContent = estopMistState ? "Đã ngắt khẩn cấp" : "Đang ở chế độ chờ";
       }
     }
 
     async function fetchDashboardData() {
       try {
-        const [resSensor, resCatalog, resRemotePass] = await Promise.all([
+        const [resSensor, resCatalog, resControls] = await Promise.all([
           fetch(`${firebaseUrl}/cam_bien.json`),
           fetch(`${firebaseUrl}/danh_muc_nguong.json`),
-          fetch(`${firebaseUrl}/dieu_khien/mat_khau_admin.json`)
+          fetch(`${firebaseUrl}/dieu_khien.json`)
         ]);
         if (!resSensor.ok) throw new Error("HTTP error");
 
         const sensor = await resSensor.json();
         const remoteCatalog = await resCatalog.json();
-        const remotePass = await resRemotePass.json();
+        const remoteControls = await resControls.json();
 
         const dot = document.getElementById("conn-dot");
         dot.classList.add("online");
         document.getElementById("conn-text").textContent = "Đang trực tuyến";
 
-        if (typeof remotePass === "string" && remotePass.length >= 3) {
-          adminPass = remotePass;
-          localStorage.setItem("khkt_admin_pass", adminPass);
+        if (remoteControls && typeof remoteControls === "object") {
+          if (typeof remoteControls.mat_khau_admin === "string" && remoteControls.mat_khau_admin.length >= 3) {
+            adminPass = remoteControls.mat_khau_admin;
+            localStorage.setItem("khkt_admin_pass", adminPass);
+          }
+          if (typeof remoteControls.tat_quat_khan_cap === "boolean") {
+            estopFanState = remoteControls.tat_quat_khan_cap;
+          }
+          if (typeof remoteControls.tat_phun_suong_khan_cap === "boolean") {
+            estopMistState = remoteControls.tat_phun_suong_khan_cap;
+          }
+          renderEmergencyButtons();
         }
 
         if (remoteCatalog && typeof remoteCatalog === "object") {
